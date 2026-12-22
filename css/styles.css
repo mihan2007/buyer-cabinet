@@ -110,6 +110,7 @@ h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: v
 .table th { text-align: left; font-size: 12px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); padding: 10px 12px; background: #f8f9fc; border-block: 1px solid var(--line); font-weight: 600; }
 .table td { padding: 14px 12px; border-bottom: 1px solid var(--line); vertical-align: top; overflow-wrap: anywhere; }
 .table tr:last-child td { border-bottom: 0; }
+.table th { white-space: nowrap; }
 .c-n { color: var(--muted); width: 44px; white-space: nowrap; }
 .c-qty, .c-price, .c-sum { white-space: nowrap; font-variant-numeric: tabular-nums; }
 .c-price, .c-sum, th:nth-child(5), th:nth-child(6) { text-align: right; }
