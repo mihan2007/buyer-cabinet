@@ -7,6 +7,12 @@
   "scripts": {
     "start": "npx --yes serve@14 . -l 3000",
     "build": "node scripts/prerender.mjs",
-    "check": "node scripts/check-data.mjs && node scripts/prerender.mjs --check"
+    "check": "node scripts/check-data.mjs && node scripts/prerender.mjs --check",
+    "test:unit": "node --test tests/",
+    "test:e2e": "playwright test",
+    "test": "npm run check && npm run test:unit && npm run test:e2e"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.1"
   }
 }

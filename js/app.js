@@ -38,25 +38,28 @@ function render(order, demoItem10) {
   root.innerHTML = renderPage(order, demoItem10, id);
 }
 
-async function init() {
-  try {
-    const [order, demoItem10] = await Promise.all([loadJson('data/order.json'), loadJson('data/demo-item-10.json')]);
-    render(order, demoItem10);
+/**
+ * Обработчики вешаются СРАЗУ, ещё до загрузки данных: предрендеренные кнопки видны мгновенно,
+ * и клик в первые сотни миллисекунд не должен пропадать. Перерисовка дожидается данных.
+ */
+function init() {
+  const data = Promise.all([loadJson('data/order.json'), loadJson('data/demo-item-10.json')]);
+  const draw = () => data.then(([order, demoItem10]) => render(order, demoItem10)).catch(() => {}); // ошибку загрузки уже показывает блок ниже
 
-    root.addEventListener('click', (e) => {
-      const btn = e.target.closest('[data-state]');
-      if (!btn) return;
-      const url = new URL(location.href);
-      url.searchParams.set('state', btn.dataset.state);
-      history.pushState({}, '', url);
-      render(order, demoItem10);
-      root.querySelector(`[data-state="${btn.dataset.state}"]`)?.focus();
-    });
-    addEventListener('popstate', () => render(order, demoItem10));
-  } catch (err) {
+  root.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-state]');
+    if (!btn) return;
+    const url = new URL(location.href);
+    url.searchParams.set('state', btn.dataset.state);
+    history.pushState({}, '', url);
+    draw().then(() => root.querySelector(`[data-state="${btn.dataset.state}"]`)?.focus());
+  });
+  addEventListener('popstate', draw);
+
+  data.then(([order, demoItem10]) => render(order, demoItem10)).catch((err) => {
     // Предрендеренная страница остаётся на месте; сообщаем об ошибке поверх неё.
     root.insertAdjacentHTML('afterbegin', `<p class="loaderr" role="alert">Интерактивность недоступна: ${esc(err.message)}. Откройте сайт через HTTP-сервер (npm start).</p>`);
-  }
+  });
 }
 
 init();
