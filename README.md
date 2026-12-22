@@ -4,7 +4,8 @@
 Все реквизиты и документы вымышленные, счёт не предназначен для оплаты.
 
 **Демо:** https://mihan2007.github.io/buyer-cabinet/  
-**Репозиторий:** https://github.com/mihan2007/buyer-cabinet
+**Репозиторий:** https://github.com/mihan2007/buyer-cabinet  
+**План развития:** [BACKLOG.md](BACKLOG.md)
 
 
 ## Скриншоты
