@@ -6,6 +6,17 @@
 **Демо:** https://mihan2007.github.io/buyer-cabinet/  
 **Репозиторий:** https://github.com/mihan2007/buyer-cabinet
 
+
+## Скриншоты
+
+| Компьютер, «частично» (9 из 10) | Телефон, «частично» |
+|---|---|
+| ![Десктоп](docs/desktop-partial.png) | ![Телефон](docs/mobile-partial.png) |
+
+| Компьютер, «всё подобрано» (нужна оплата) | Телефон, «заявка принята» |
+|---|---|
+| ![Десктоп, всё подобрано](docs/desktop-ready.png) | ![Телефон, принята](docs/mobile-received.png) |
+
 ## Запуск локально
 
 ```bash
