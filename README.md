@@ -31,7 +31,7 @@ npm run check      # суммы позиций = 131 786,00 ₽ и index.html а
 
 ```bash
 npm run test:unit   # 12 юнит-тестов рендера и данных (node:test, без зависимостей, ~0,1 с)
-npm run test:e2e    # 11 сквозных тестов в Chromium (Playwright); первый раз: npx playwright install chromium
+npm run test:e2e    # 12 сквозных тестов в Chromium (Playwright); первый раз: npx playwright install chromium
 npm test            # check + unit + e2e
 BASE_URL=https://mihan2007.github.io/buyer-cabinet/ npm run test:e2e   # те же e2e против опубликованного сайта
 ```

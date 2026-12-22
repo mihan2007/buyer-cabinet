@@ -82,3 +82,13 @@ test('клик по переключателю до загрузки данны�
   await expect(page).toHaveURL(/state=ready/);
   await expect(page.locator('.totals__value')).toHaveText('138 346,00 ₽', { timeout: 8000 });
 });
+
+test('телефон: кнопки переключателя и счёта достаточно большие для касания (≥44px)', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('./');
+  await page.waitForSelector('.table');
+  const heights = await page.evaluate(() =>
+    [...document.querySelectorAll('.seg__btn, #download-invoice')].map((e) => Math.round(e.getBoundingClientRect().height)));
+  expect(heights.length).toBe(6);
+  for (const h of heights) expect(h).toBeGreaterThanOrEqual(44);
+});

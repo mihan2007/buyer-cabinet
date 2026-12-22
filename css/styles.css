@@ -140,7 +140,7 @@ h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: v
 @media (max-width: 899px) {
   .table thead { display: none; }
   .table, .table tbody, .table tr, .table td { display: block; }
-  .table tr { padding: 14px 16px; border-bottom: 1px solid var(--line); display: grid; grid-template-columns: 1fr 1fr; gap: 10px 16px; }
+  .table tr { padding: 14px 16px; border-bottom: 1px solid var(--line); display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px 16px; }
   .table tr:last-child { border-bottom: 0; }
   .table td { padding: 0; border: 0; text-align: left !important; }
   .table td::before { content: attr(data-label); display: block; font-size: 11.5px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); margin-bottom: 1px; font-weight: 500; }
@@ -149,13 +149,34 @@ h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: v
   .c-client { font-weight: 500; }
   .c-eta { grid-column: 1 / -1; min-width: 0; }
   .c-qty, .c-price, .c-sum { white-space: normal; }
-  .c-supplier { background: #f8f9fc; border-radius: 8px; padding: 10px 12px !important; }
+  .table td.c-supplier { display: grid; gap: 2px; background: #f8f9fc; border-radius: 8px; padding: 10px 12px !important; }
+  .table .row--pending td.c-supplier { gap: 6px; }
   .row--pending .c-supplier { background: transparent; padding: 0 !important; }
 }
 
 .foot { text-align: center; color: var(--muted); font-size: 12.5px; padding-top: 8px; }
 
-@media (max-width: 599px) { .demobar { position: static; } h1 { font-size: 24px; } }
+/* ---- Телефон: первый экран должен показывать статус, а не служебные элементы ---- */
+@media (max-width: 599px) {
+  h1 { font-size: 24px; }
+  .wrap { padding: 12px 12px 32px; gap: 12px; }
+  .card { padding: 16px; }
+
+  /* Демо-панель: одна строка с горизонтальной прокруткой вместо трёх рядов; кнопки ≥44px для пальца */
+  .demobar { position: static; flex-wrap: nowrap; justify-content: flex-start; padding: 8px 12px; gap: 10px; overflow-x: auto; scrollbar-width: none; }
+  .demobar::-webkit-scrollbar { display: none; }
+  .demobar__label { flex: none; font-size: 11px; white-space: nowrap; }
+  .seg { flex-wrap: nowrap; justify-content: flex-start; }
+  .seg__btn { flex: none; min-height: 44px; padding: 0 16px; white-space: nowrap; }
+
+  /* Реквизиты компактнее: название и ИНН/КПП на всю ширину, адрес и email — в два столбца */
+  .payer { grid-template-columns: 1fr 1fr; gap: 10px 16px; margin-top: 14px; padding-top: 14px; }
+  .payer > div:nth-child(-n + 2) { grid-column: 1 / -1; }
+
+  /* Этапы: подсказка только у текущего, иначе степпер занимает пол-экрана */
+  .step--done small, .step--todo small { display: none; }
+  .stepper { gap: 10px; }
+}
 
 /* ---- Мелочи ---- */
 .nw { white-space: nowrap; }                 /* сумма не переносится на другую строку */
