@@ -149,49 +149,77 @@ function renderInvoice(order, state, complete) {
 function renderRow(it) {
   if (it.status === 'pending') {
     return `
-    <tr class="row row--pending">
-      <td class="c-n" data-label="№">${it.id}</td>
-      <td class="c-client" data-label="Вы заказали">${esc(it.clientName)}</td>
-      <td class="c-supplier" data-label="Предлагаем">
+    <tr role="row" class="row row--pending">
+      <td role="cell" class="c-n" data-label="№">${it.id}</td>
+      <td role="cell" class="c-client" data-label="Вы заказали">${esc(it.clientName)}</td>
+      <td role="cell" class="c-supplier" data-label="Предлагаем">
         <span class="chip chip--pending">Ожидает подбора</span>
         <span class="muted">Товар ещё подбирается — цена и срок пока не определены.</span>
       </td>
-      <td class="c-qty" data-label="Кол-во">${it.quantity}&nbsp;${esc(it.unit)}</td>
-      <td class="c-price" data-label="Цена"><span class="na">пока нет</span></td>
-      <td class="c-sum" data-label="Сумма"><span class="na">не рассчитана</span></td>
-      <td class="c-eta" data-label="Отгрузка"><span class="na">уточняется</span></td>
+      <td role="cell" class="c-qty" data-label="Кол-во">${it.quantity}&nbsp;${esc(it.unit)}</td>
+      <td role="cell" class="c-price" data-label="Цена"><span class="na">пока нет</span></td>
+      <td role="cell" class="c-sum" data-label="Сумма"><span class="na">не рассчитана</span></td>
+      <td role="cell" class="c-eta" data-label="Отгрузка"><span class="na">уточняется</span></td>
     </tr>`;
   }
   return `
-  <tr class="row">
-    <td class="c-n" data-label="№">${it.id}</td>
-    <td class="c-client" data-label="Вы заказали">${esc(it.clientName)}</td>
-    <td class="c-supplier" data-label="Предлагаем">
+  <tr role="row" class="row">
+    <td role="cell" class="c-n" data-label="№">${it.id}</td>
+    <td role="cell" class="c-client" data-label="Вы заказали">${esc(it.clientName)}</td>
+    <td role="cell" class="c-supplier" data-label="Предлагаем">
       <span class="arrow" aria-hidden="true">→</span>
       <span class="supplier-name">${esc(it.supplierName)}</span>
       <span class="sku">Артикул ${esc(it.supplierSku)}</span>
     </td>
-    <td class="c-qty" data-label="Кол-во">${it.quantity}&nbsp;${esc(it.unit)}</td>
-    <td class="c-price" data-label="Цена за ${esc(it.unit)}">${rub(it.unitPriceKopecks)}</td>
-    <td class="c-sum" data-label="Сумма"><strong>${rub(it.lineTotalKopecks)}</strong></td>
-    <td class="c-eta" data-label="Отгрузка">${esc(it.shippingEta ?? 'уточняется')}</td>
+    <td role="cell" class="c-qty" data-label="Кол-во">${it.quantity}&nbsp;${esc(it.unit)}</td>
+    <td role="cell" class="c-price" data-label="Цена за ${esc(it.unit)}">${rub(it.unitPriceKopecks)}</td>
+    <td role="cell" class="c-sum" data-label="Сумма"><strong>${rub(it.lineTotalKopecks)}</strong></td>
+    <td role="cell" class="c-eta" data-label="Отгрузка">${esc(it.shippingEta ?? 'уточняется')}</td>
   </tr>`;
+}
+
+/** [1,2,3,5] -> «1–3, 5» */
+function compactIds(ids) {
+  const out = [];
+  for (let i = 0; i < ids.length; i++) {
+    let j = i;
+    while (j + 1 < ids.length && ids[j + 1] === ids[j] + 1) j++;
+    out.push(j - i >= 2 ? `${ids[i]}–${ids[j]}` : ids.slice(i, j + 1).join(', '));
+    i = j;
+  }
+  return out.join(', ');
+}
+
+/** Сводка сроков: «2-3 рабочих дня … — поз. 1–7; … 5-7 … — поз. 8–9; по поз. 10 уточняется». */
+function renderShipSummary(items) {
+  const groups = new Map();
+  for (const it of items) {
+    if (it.status === 'matched' && it.shippingEta) groups.set(it.shippingEta, [...(groups.get(it.shippingEta) ?? []), it.id]);
+  }
+  const pending = items.filter((i) => i.status === 'pending' || !i.shippingEta).map((i) => i.id);
+  if (!groups.size) return '';
+  const parts = [...groups].map(([eta, ids]) => `<strong>${esc(eta)}</strong> — поз. ${compactIds(ids)}`);
+  if (pending.length) parts.push(`по поз. ${compactIds(pending)} срок уточняется`);
+  return `<p class="ship">Сроки отгрузки: ${parts.join('; ')}.</p>`;
 }
 
 function renderItems(items) {
   const matched = items.filter((i) => i.status === 'matched').length;
+  // role-атрибуты сохраняют семантику таблицы, когда на телефоне она перестраивается в карточки (display:block)
+  const th = (t) => `<th role="columnheader">${t}</th>`;
   return `
   <section class="card items" aria-labelledby="items-title">
     <div class="items__head">
       <h2 id="items-title">Товарные позиции</h2>
       <p class="muted">${matched} ${plural(matched, 'позиция подобрана', 'позиции подобраны', 'позиций подобрано')} из ${items.length}</p>
     </div>
+    ${renderShipSummary(items)}
     <div class="table-wrap">
-      <table class="table">
-        <thead>
-          <tr><th>№</th><th>Вы заказали</th><th>Предлагаем</th><th>Кол-во</th><th>Цена</th><th>Сумма</th><th>Отгрузка</th></tr>
+      <table class="table" role="table" aria-labelledby="items-title">
+        <thead role="rowgroup">
+          <tr role="row">${['№', 'Вы заказали', 'Предлагаем', 'Кол-во', 'Цена', 'Сумма', 'Отгрузка'].map(th).join('')}</tr>
         </thead>
-        <tbody>${items.map(renderRow).join('')}</tbody>
+        <tbody role="rowgroup">${items.map(renderRow).join('')}</tbody>
       </table>
     </div>
   </section>`;

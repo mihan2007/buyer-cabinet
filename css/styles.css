@@ -41,7 +41,9 @@ h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: v
 .eyebrow { font-size: 13px; color: var(--muted); margin-bottom: 4px; }
 .badges { display: flex; gap: 8px; flex-wrap: wrap; }
 .badge { display: inline-flex; flex-direction: column; border-radius: 10px; padding: 6px 12px; font-weight: 600; font-size: 14px; line-height: 1.25; }
-.badge__k { font-size: 11px; font-weight: 500; text-transform: uppercase; letter-spacing: .06em; opacity: .75; }
+.badge__k { font-size: 11px; font-weight: 500; text-transform: uppercase; letter-spacing: .06em; }
+.ship { padding: 0 20px 14px; font-size: 13.5px; color: #344054; }
+.ship strong { font-weight: 600; }
 .badge--status { background: var(--brand-soft); color: #1e3a8a; }
 .badge--ok { background: var(--ok-soft); color: var(--ok); }
 .badge--warn { background: var(--warn-soft); color: var(--warn); }
