@@ -15,10 +15,10 @@ npm run check      # проверка данных: суммы позиций и
 
 ## Публикация (воспроизводимо)
 
-Хостинг — GitHub Pages, деплой через GitHub Actions (`.github/workflows/pages.yml`):
+Хостинг — GitHub Pages, публикация прямо из ветки `main` (сборки нет, файлы отдаются как есть):
 1. Залить репозиторий на GitHub, ветка `main`.
-2. Settings → Pages → Source: **GitHub Actions** (или `gh api -X POST repos/<user>/<repo>/pages -f build_type=workflow`).
-3. Каждый push в `main` запускает проверку данных и публикует сайт по HTTPS без авторизации.
+2. Settings → Pages → Source: **Deploy from a branch**, ветка `main`, папка `/ (root)` (или `gh api -X POST repos/<user>/<repo>/pages -f "source[branch]=main" -f "source[path]=/"`).
+3. Каждый push в `main` автоматически обновляет сайт по HTTPS без авторизации. Перед пушем: `npm run check`.
 
 ## Стек и почему
 
