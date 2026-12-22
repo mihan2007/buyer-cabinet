@@ -1,10 +1,33 @@
-// Чистый рендер страницы в HTML-строку: без DOM, работает и в браузере, и в Node (prerender).
+/**
+ * Рендер страницы кабинета в HTML-строку.
+ *
+ * Модуль «чистый»: не трогает DOM и не делает запросов, поэтому один и тот же код
+ *   1) работает в браузере (js/app.js) и
+ *   2) выполняется в Node при предрендере (scripts/prerender.mjs).
+ *
+ * Все данные из заявки проходят через esc() — HTML-инъекции исключены, даже если
+ * в названии товара окажутся спецсимволы.
+ */
 import { STEPS, STATES, PAYMENT, stateById } from './states.js';
 import { rub, esc, plural } from './format.js';
 
-export const DEFAULT_STATE = 'partial'; // состояние из учебной заявки: 9 из 10
+/** Состояние, которое открывается по умолчанию: ровно то, что описано в задании (9 из 10). */
+export const DEFAULT_STATE = 'partial';
 
-/** Строит позиции для выбранного демо-состояния. */
+/* ========================================================================
+ * Данные: подготовка позиций и сумм
+ * ====================================================================== */
+
+/**
+ * Строит список позиций для выбранного демо-состояния.
+ *
+ * Исходная заявка одна, а «стадий обработки» несколько, поэтому демо-состояние
+ * говорит, сколько первых позиций считать подобранными (state.matchedCount):
+ *  - позиции за пределами этого числа превращаются в «ожидает подбора»
+ *    (цены и поставщик убираются целиком — никаких нулей и null в интерфейсе);
+ *  - позиция 10 в состояниях «всё подобрано» / «оплачена» дополняется вымышленным
+ *    предложением из data/demo-item-10.json (в учебных данных её предложения нет).
+ */
 export function buildItems(order, demoItem10, state) {
   return order.items.map((it, i) => {
     if (i >= state.matchedCount) {
@@ -14,12 +37,19 @@ export function buildItems(order, demoItem10, state) {
   });
 }
 
+/**
+ * Сумма по оценённым позициям, в копейках (целые числа — никаких ошибок float).
+ * Неподобранные позиции в сумму не входят: у них нет цены, а не «цена 0».
+ */
 export function sumKopecks(items) {
   return items.reduce((s, it) => s + (it.status === 'matched' ? it.lineTotalKopecks : 0), 0);
 }
 
-/* ---------- блоки ---------- */
+/* ========================================================================
+ * Блоки страницы (сверху вниз)
+ * ====================================================================== */
 
+/** Шапка: номер заявки, два независимых бейджа (обработка / оплата) и реквизиты плательщика. */
 function renderHeader(order, state) {
   const pay = PAYMENT[state.payment];
   const p = order.payer;
@@ -45,6 +75,11 @@ function renderHeader(order, state) {
   </section>`;
 }
 
+/**
+ * Ход обработки: пройденные этапы, текущий и предстоящие.
+ * Смысл не только в цвете: у каждого этапа есть скрытая для глаз подпись для скринридера,
+ * а текущий отмечен aria-current="step".
+ */
 function renderStepper(state) {
   const items = STEPS.map((s, i) => {
     const cls = i < state.step ? 'done' : i === state.step ? 'current' : 'todo';
@@ -58,6 +93,7 @@ function renderStepper(state) {
   return `<section class="card" aria-label="Этапы обработки заявки"><ol class="stepper">${items}</ol></section>`;
 }
 
+/** Три ответа покупателю: «что сейчас», «что дальше» и «нужно ли моё действие» (см. states.js). */
 function renderStatusPanel(state) {
   const a = state.action;
   const actionTitle = { none: 'Действий не требуется', optional: 'Можно сделать сейчас', required: 'Требуется ваше действие' }[a.level];
@@ -79,6 +115,12 @@ function renderStatusPanel(state) {
   </section>`;
 }
 
+/**
+ * Итог. Три честных варианта, чтобы сумма не вводила в заблуждение:
+ *  - ничего не подобрано → прочерк и пояснение «это не ноль»;
+ *  - подобрано частично  → сумма «по N из M позиций» + предупреждение, что итог изменится;
+ *  - подобрано всё       → окончательная сумма.
+ */
 function renderTotals(order, state, items) {
   const total = sumKopecks(items);
   const matched = items.filter((i) => i.status === 'matched').length;
@@ -93,6 +135,7 @@ function renderTotals(order, state, items) {
     note = 'Цены появятся после подбора товаров. Сейчас сумма не определена — это не ноль.';
     cls = 'totals--empty';
   } else if (!complete) {
+    // Пока счёта нет, сумма «предварительная»; после выставления счёта — «итого по подобранным».
     label = state.invoice ? `Итого по ${matched} из ${all} позиций` : `Предварительно по ${matched} из ${all} позиций`;
     value = rub(total);
     const ids = items.filter((i) => i.status === 'pending').map((i) => i.id).join(', ');
@@ -116,11 +159,17 @@ function renderTotals(order, state, items) {
       <div class="progress__bar"><span style="width:${(matched / all) * 100}%"></span></div>
       <span class="progress__text">Подобрано ${matched} из ${all}</span>
     </div>
-    ${renderInvoice(order, state, complete)}
+    ${renderInvoice(order, state, matched, all)}
   </aside>`;
 }
 
-function renderInvoice(order, state, complete) {
+/**
+ * Кнопка счёта.
+ * Счёт есть → обычная ссылка <a download> на PDF (работает без JS).
+ * Счёта ещё нет → неактивная кнопка с пояснением, а не пропавший элемент: покупатель
+ * видит, что счёт будет, и понимает, когда.
+ */
+function renderInvoice(order, state, matched, all) {
   const inv = order.invoice;
   if (!state.invoice) {
     return `
@@ -129,7 +178,7 @@ function renderInvoice(order, state, complete) {
       <p id="inv-hint" class="muted">Счёт появится, когда предложение будет сформировано.</p>
     </div>`;
   }
-  const scope = complete ? '' : 'Счёт выставлен на подобранные позиции (9 из 10). ';
+  const scope = matched < all ? `Счёт выставлен на подобранные позиции (${matched} из ${all}). ` : '';
   return `
   <div class="invoice">
     <a class="btn btn--primary" href="${esc(inv.url)}" download="${esc(inv.filename)}" id="download-invoice">
@@ -140,6 +189,17 @@ function renderInvoice(order, state, complete) {
   </div>`;
 }
 
+/* ========================================================================
+ * Товарные позиции
+ * ====================================================================== */
+
+/**
+ * Одна строка. Подобранная и неподобранная выглядят принципиально по-разному:
+ * у второй вместо цен — курсивные пометки, заштрихованный фон и плашка статуса,
+ * чтобы она не читалась ни как «бесплатно», ни как ошибка.
+ *
+ * data-label нужен для мобильной вёрстки: CSS показывает его как подпись поля в карточке.
+ */
 function renderRow(it) {
   if (it.status === 'pending') {
     return `
@@ -172,34 +232,42 @@ function renderRow(it) {
   </tr>`;
 }
 
-/** [1,2,3,5] -> «1–3, 5» */
+/** Сжимает номера позиций в диапазоны: [1,2,3,5] → «1–3, 5»; [8,9] → «8, 9». */
 function compactIds(ids) {
   const out = [];
   for (let i = 0; i < ids.length; i++) {
     let j = i;
     while (j + 1 < ids.length && ids[j + 1] === ids[j] + 1) j++;
+    // Диапазоном пишем от трёх подряд; два номера проще перечислить.
     out.push(j - i >= 2 ? `${ids[i]}–${ids[j]}` : ids.slice(i, j + 1).join(', '));
     i = j;
   }
   return out.join(', ');
 }
 
-/** Сводка сроков: «2-3 рабочих дня … — поз. 1–7; … 5-7 … — поз. 8–9; по поз. 10 уточняется». */
+/**
+ * Сводка сроков одной строкой, чтобы покупателю не складывать их по таблице:
+ * «2-3 рабочих дня после оплаты — поз. 1–7; 5-7 … — поз. 8, 9; по поз. 10 срок уточняется».
+ * Группируем по тексту срока: даты не выдумываем, показываем ровно то, что пришло в данных.
+ */
 function renderShipSummary(items) {
   const groups = new Map();
   for (const it of items) {
     if (it.status === 'matched' && it.shippingEta) groups.set(it.shippingEta, [...(groups.get(it.shippingEta) ?? []), it.id]);
   }
-  const pending = items.filter((i) => i.status === 'pending' || !i.shippingEta).map((i) => i.id);
   if (!groups.size) return '';
+  const pending = items.filter((i) => i.status === 'pending' || !i.shippingEta).map((i) => i.id);
   const parts = [...groups].map(([eta, ids]) => `<strong>${esc(eta)}</strong> — поз. ${compactIds(ids)}`);
   if (pending.length) parts.push(`по поз. ${compactIds(pending)} срок уточняется`);
   return `<p class="ship">Сроки отгрузки: ${parts.join('; ')}.</p>`;
 }
 
+/**
+ * Таблица позиций. На телефоне CSS превращает её в карточки (display:block), а это
+ * убирает семантику таблицы у скринридеров — поэтому роли прописаны явно.
+ */
 function renderItems(items) {
   const matched = items.filter((i) => i.status === 'matched').length;
-  // role-атрибуты сохраняют семантику таблицы, когда на телефоне она перестраивается в карточки (display:block)
   const th = (t) => `<th role="columnheader">${t}</th>`;
   return `
   <section class="card items" aria-labelledby="items-title">
@@ -219,6 +287,11 @@ function renderItems(items) {
   </section>`;
 }
 
+/* ========================================================================
+ * Демо-панель и сборка страницы
+ * ====================================================================== */
+
+/** Переключатель демо-состояний. Не часть кабинета покупателя — нужен, чтобы оценить все этапы. */
 function renderDemoBar(current) {
   const opts = STATES.map(
     (s) => `<button type="button" class="seg__btn" data-state="${s.id}" aria-pressed="${s.id === current}">${esc(s.tab)}</button>`
@@ -230,10 +303,7 @@ function renderDemoBar(current) {
   </div>`;
 }
 
-/* ---------- запуск ---------- */
-
-
-/** Вся страница для выбранного демо-состояния. */
+/** Вся страница для выбранного демо-состояния (неизвестный id → состояние по умолчанию). */
 export function renderPage(order, demoItem10, stateId) {
   const state = stateById(stateId ?? DEFAULT_STATE);
   const items = buildItems(order, demoItem10, state);
