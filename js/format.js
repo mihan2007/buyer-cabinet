@@ -1,8 +1,13 @@
 const nf = new Intl.NumberFormat('ru-RU', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
-/** Копейки -> «131 786,00 ₽». Вычисления только в целых копейках. */
+/**
+ * Копейки -> «131 786,00 ₽». Вычисления только в целых копейках.
+ * Пробелы обычные (не NBSP), чтобы сумму находили поиск и скринридеры/агенты;
+ * от переноса строки защищает обёртка .nw (white-space: nowrap).
+ */
 export function rub(kopecks) {
-  return `${nf.format(kopecks / 100)} ₽`;
+  const s = nf.format(kopecks / 100).replace(/[  ]/g, ' ');
+  return `<span class="nw">${s} ₽</span>`;
 }
 
 export function esc(s) {

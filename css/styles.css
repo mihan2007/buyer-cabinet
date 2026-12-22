@@ -146,3 +146,5 @@ h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: v
 .foot { text-align: center; color: var(--muted); font-size: 12.5px; padding-top: 8px; }
 
 @media (max-width: 599px) { .demobar { position: static; } h1 { font-size: 24px; } }
+.loaderr { background: var(--warn-soft); color: var(--warn); text-align: center; padding: 8px 16px; font-size: 13px; }
+.nw { white-space: nowrap; }

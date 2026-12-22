@@ -2,9 +2,11 @@
   "name": "buyer-cabinet",
   "version": "1.0.0",
   "private": true,
+  "type": "module",
   "description": "Учебный прототип кабинета покупателя: статус заявки, позиции, счёт",
   "scripts": {
     "start": "npx --yes serve@14 . -l 3000",
-    "check": "node scripts/check-data.mjs"
+    "build": "node scripts/prerender.mjs",
+    "check": "node scripts/check-data.mjs && node scripts/prerender.mjs --check"
   }
 }
